@@ -11,10 +11,11 @@ import logging
 from fastapi import FastAPI, HTTPException
 
 from api.database import TABLE_NAME, query
+from api.cache import cache
 
 
 logging.basicConfig(
-    level=logging.INFO,
+    level=logging.DEBUG,
     format="%(asctime)s %(levelname)-8s %(name)s - %(message)s",
     datefmt="%H:%M:%S",
 )
@@ -34,6 +35,9 @@ def health():
 @app.get("/countries", response_model=list[dict])
 def get_countries():
     """list every country ind atabase for dropdowns"""
+    cached = cache.get("/countries")
+    if cached is not None:
+        return cached
     try:
         rows = query(
             f"SELECT DISTINCT country, iso_code FROM {TABLE_NAME} ORDER BY country"
@@ -41,16 +45,20 @@ def get_countries():
     except FileNotFoundError as error:
         logger.error(error)
         raise HTTPException(status_code=500, detail="database not foudn on the server")
+    cache.set("/countries", None, rows)
     logger.info(f"returned {len(rows)} countries")
     return rows
 
 @app.get("/years")
 def get_year_range():
     """returns first and last year in data for streamlit sliders for visualizations"""
-
+    cached = cache.get("/years")
+    if cached is not None:
+            return cached
     try:
         rows = query(f"SELECT MIN(year) AS min_year, MAX(year) AS max_year FROM {TABLE_NAME}")
     except FileNotFoundError as error:
         logger.error(error)
         raise HTTPException(status_code=500, detail="database not found on the server")
+    cache.set("/years", None, rows[0])
     return rows[0]

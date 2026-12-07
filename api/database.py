@@ -28,3 +28,4 @@ def query(sql, params=(), db_path=DB_PATH):
         conn.close()
     logger.debug(f"query returned {len(rows)} rows")
     return [dict(row) for row in rows]
+
