@@ -1,0 +1,56 @@
+"""fastAPI app for the c02 emissions visualizer aye aye aye
+note: to run do this in terminal:
+python -m uvicorn api.main:app --reload
+
+then open http://127.0.0.1:8000/docs
+good luck
+"""
+
+import logging
+
+from fastapi import FastAPI, HTTPException
+
+from api.database import TABLE_NAME, query
+
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)-8s %(name)s - %(message)s",
+    datefmt="%H:%M:%S",
+)
+
+logger = logging.getLogger(__name__)
+
+app = FastAPI(title="CO2 emissions explorer API")
+
+#in this file all of the groups features will be registered here
+
+@app.get("/health")
+def health():
+    """checks that the server is running"""
+    return {"status": "ok"}
+
+
+@app.get("/countries", response_model=list[dict])
+def get_countries():
+    """list every country ind atabase for dropdowns"""
+    try:
+        rows = query(
+            f"SELECT DISTINCT country, iso_code FROM {TABLE_NAME} ORDER BY country"
+        )
+    except FileNotFoundError as error:
+        logger.error(error)
+        raise HTTPException(status_code=500, detail="database not foudn on the server")
+    logger.info(f"returned {len(rows)} countries")
+    return rows
+
+@app.get("/years")
+def get_year_range():
+    """returns first and last year in data for streamlit sliders for visualizations"""
+
+    try:
+        rows = query(f"SELECT MIN(year) AS min_year, MAX(year) AS max_year FROM {TABLE_NAME}")
+    except FileNotFoundError as error:
+        logger.error(error)
+        raise HTTPException(status_code=500, detail="database not found on the server")
+    return rows[0]
