@@ -5,8 +5,7 @@ python -m streamlit run app/Home.py"""
 import logging
 import requests
 import streamlit as st
-import sqlite3
-from api import query
+
 
 from api_client import fetch_records
 
@@ -62,7 +61,6 @@ country = st.selectbox('Choose a Country', country_names)
 
 try:
     records = fetch_records('/co2_by_country', {'country': country})
-    print(records)
 except requests.RequestException as error:
     logger.warning(f"Cannot retrieve co2 by country: {error}")
     st.error("Cannot load co2 data. Check that the API is running.")
