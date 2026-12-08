@@ -66,7 +66,7 @@ def get_year_range():
 @app.get('/co2_by_country')
 def get_co2_by_country(country):
     '''returns the co2 for every year in the given country'''
-    cached = cache.get('/co2_by_country')
+    cached = cache.get('/co2_by_country', {'country': country})
     if cached is not None:
         return cached
     try:
