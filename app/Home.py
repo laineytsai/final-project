@@ -6,6 +6,7 @@ import logging
 import requests
 import streamlit as st
 
+
 from api_client import fetch_records
 
 logging.basicConfig(
@@ -53,3 +54,21 @@ st.markdown(
 st.caption("Emissions are in million tonnes of CO2.")
 
 logger.info(f"Displayed home page: countries={len(countries)}")
+
+st.subheader('Country Trend Over Time')
+country_names = [x['country'] for x in countries]
+country = st.selectbox('Choose a Country', country_names)
+
+try:
+    records = fetch_records('/co2_by_country', {'country': country})
+except requests.RequestException as error:
+    logger.warning(f"Cannot retrieve co2 by country: {error}")
+    st.error("Cannot load co2 data. Check that the API is running.")
+    st.stop()
+
+if all(co2 is None for co2 in [x['co2'] for x in records]):
+    st.info("no co2 data is available for this country")
+else:
+    st.line_chart(records, x='year', y='co2')
+    logger.info('displayed yearly co2 by country')
+
