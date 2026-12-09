@@ -88,5 +88,5 @@ def get_co2_by_year(year):
     except FileNotFoundError as error: 
         logger.error(error) 
         raise HTTPException(status_code=500, detail="database not found on the server") 
-    cache.set('/co2_by_country', {'year': year}, rows) 
+    cache.set('/co2_by_year', {'year': year}, rows) 
     return rows 
