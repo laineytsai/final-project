@@ -55,20 +55,44 @@ st.caption("Emissions are in million tonnes of CO2.")
 
 logger.info(f"Displayed home page: countries={len(countries)}")
 
-st.subheader('Country Trend Over Time')
-country_names = [x['country'] for x in countries]
-country = st.selectbox('Choose a Country', country_names)
+select_feature = st.sidebar.selectbox(
+    "Select Feature", 
+    ["Bubble map", "Country trend over time", "Emission sources", "Top emitters"])
 
-try:
-    records = fetch_records('/co2_by_country', {'country': country})
-except requests.RequestException as error:
-    logger.warning(f"Cannot retrieve co2 by country: {error}")
-    st.error("Cannot load co2 data. Check that the API is running.")
-    st.stop()
+if select_feature == "Country trend over time":
+    st.subheader('Country Trend Over Time')
+    country_names = [x['country'] for x in countries]
+    country = st.selectbox('Choose a Country', country_names)
 
-if all(co2 is None for co2 in [x['co2'] for x in records]):
-    st.info("no co2 data is available for this country")
-else:
-    st.line_chart(records, x='year', y='co2')
-    logger.info('displayed yearly co2 by country')
+    try:
+        records = fetch_records('/co2_by_country', {'country': country})
+    except requests.RequestException as error:
+        logger.warning(f"Cannot retrieve co2 by country: {error}")
+        st.error("Cannot load co2 data. Check that the API is running.")
+        st.stop()
 
+    if all(co2 is None for co2 in [x['co2'] for x in records]):
+        st.info("no co2 data is available for this country")
+    else:
+        st.line_chart(records, x='year', y='co2')
+        logger.info('displayed yearly co2 by country')
+
+
+if select_feature == "Top emitters":
+    st.subheader('Top Emmitters') 
+    year_lst = list(range(years['min_year'], years['max_year'] + 1))
+    select_year = st.selectbox('Choose a Year', year_lst) 
+    select_n_countries = st.number_input('Select number of countries', value=5, min_value=1, max_value=len(countries)) 
+    
+    try: 
+        records = fetch_records('/co2_by_year', {'year': select_year}) 
+    except requests.RequestException as error:
+        logger.warning(f"Cannot retrieve co2 by year: {error}")
+        st.error("Cannot load co2 data. Check that the API is running.")
+        st.stop()
+
+    if all(co2 is None for co2 in [x['co2'] for x in records]):
+        st.info("no co2 data is available for this year")
+    else:
+        st.dataframe(records[:select_n_countries])
+        logger.info('created exportable table of top n countries co2 by year')

@@ -76,3 +76,17 @@ def get_co2_by_country(country):
         raise HTTPException(status_code=500, detail="database not found on the server")
     cache.set('/co2_by_country', {'country': country}, rows)
     return rows
+
+@app.get('/co2_by_year') 
+def get_co2_by_year(year): 
+    '''returns the co2 for every country in the given year''' 
+    cached = cache.get('/co2_by_year', {'year': year}) 
+    if cached is not None: 
+        return cached 
+    try: 
+        rows = query(f'select country, co2 from {TABLE_NAME} where year = ? order by co2 desc', (year,)) 
+    except FileNotFoundError as error: 
+        logger.error(error) 
+        raise HTTPException(status_code=500, detail="database not found on the server") 
+    cache.set('/co2_by_year', {'year': year}, rows) 
+    return rows 
