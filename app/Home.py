@@ -141,6 +141,7 @@ if select_feature == "Bubble map":
             showframe=False,
             lataxis_range=[-58, 85],
         )
+        
         fig.update_layout(margin=dict(l=0, r=0, t=0, b=0), height=500, dragmode='pan',)
         st.plotly_chart(fig, config={'scrollZoom': True, 'displayModeBar': True})
         logger.info(f'displayed bubble map for {map_source} co2 in {map_year}')
