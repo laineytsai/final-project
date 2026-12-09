@@ -82,7 +82,7 @@ if select_feature == "Top emitters":
     st.subheader('Top Emmitters') 
     year_lst = list(range(years['min_year'], years['max_year'] + 1))
     select_year = st.selectbox('Choose a Year', year_lst) 
-    select_n_countries = st.number_input('Select number of countries', value=5, min_value=1, max_value=16948) 
+    select_n_countries = st.number_input('Select number of countries', value=5, min_value=1, max_value=len(countries)) 
     
     try: 
         records = fetch_records('/co2_by_year', {'year': select_year}) 
@@ -92,7 +92,7 @@ if select_feature == "Top emitters":
         st.stop()
 
     if all(co2 is None for co2 in [x['co2'] for x in records]):
-        st.info("no co2 data is available for this country")
+        st.info("no co2 data is available for this year")
     else:
         st.dataframe(records[:select_n_countries])
         logger.info('created exportable table of top n countries co2 by year')
