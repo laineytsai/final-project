@@ -5,6 +5,8 @@ python -m streamlit run app/Home.py"""
 import logging
 import requests
 import streamlit as st
+import pandas as pd
+import plotly.express as px
 
 
 from api_client import fetch_records
@@ -96,3 +98,50 @@ if select_feature == "Top emitters":
     else:
         st.dataframe(records[:select_n_countries])
         logger.info('created exportable table of top n countries co2 by year')
+
+if select_feature == "Bubble map":
+    st.subheader('Global CO2 Emissions by Source')
+
+    year_lst = list(range(years['min_year'], years['max_year'] +1))
+    col1, col2 = st.columns(2)
+
+    with col1:
+        map_year = st.selectbox('Choose a year', year_lst, index=len(year_lst) - 1, key='map_year')
+    with col2:
+        map_source = st.selectbox('Choose an emission Source', 
+                                  ['total', 'coal', 'oil', 'gas', 'cement', 'flaring'],
+                                  key='map_source')
+    try:
+        records = fetch_records('/co2_map', {'year': map_year, 'source': map_source})
+    except requests.RequestException as error:
+        logger.warning(f"cannot retrieve co2 map data: {error}")
+        st.error("cannot laod co2 data, check that API is running")
+        st.stop()
+
+    if not records:
+        st.info(f"no {map_source} co2 data is available for {map_year}")
+    else:
+        df = pd.DataFrame(records)
+        fig = px.scatter_geo(
+            df,
+            locations = 'iso_code',
+            size = 'co2',
+            hover_name='country',
+            hover_data={'co2': ':,.1f', 'iso_code': False},
+            projection='mercator',
+            size_max=50,
+        )
+        fig.update_geos(
+            showcountries=True,
+            countrycolor='gray',
+            showcoastlines=True,
+            coastlinecolor='gray',
+            showland=True,
+            landcolor='#f0f0f0',
+            showframe=False,
+            lataxis_range=[-58, 85],
+        )
+        fig.update_layout(margin=dict(l=0, r=0, t=0, b=0), height=500, dragmode='pan',)
+        st.plotly_chart(fig, config={'scrollZoom': True, 'displayModeBar': True})
+        logger.info(f'displayed bubble map for {map_source} co2 in {map_year}')
+

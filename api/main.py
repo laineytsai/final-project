@@ -24,6 +24,15 @@ logger = logging.getLogger(__name__)
 
 app = FastAPI(title="CO2 emissions explorer API")
 
+
+SOURCES = {
+    'total': 'co2',
+    'coal': 'coal_co2',
+    'oil': 'oil_co2',
+    'gas': 'gas_co2',
+    'cement': 'cement_co2',
+    'flaring': 'flaring_co2',
+}
 #in this file all of the groups features will be registered here
 
 @app.get("/health")
@@ -90,3 +99,31 @@ def get_co2_by_year(year):
         raise HTTPException(status_code=500, detail="database not found on the server") 
     cache.set('/co2_by_year', {'year': year}, rows) 
     return rows 
+
+
+#MAX BUBBLE MAP ENDPOINT
+
+@app.get('/co2_map')
+def get_co2_map(year:int, source: str = 'total'):
+    """returns each country iso code and co2 from given source in given year"""
+    if source not in SOURCES:
+        raise HTTPException(status_code=400, detail="source must be one of {list(SOURCES)}")
+
+    params = {'year': year, 'source': source}
+    cached = cache.get('/co2_map', params)
+    if cached is not None:
+        return cached
+
+    column = SOURCES[source]
+    try:
+        rows = query(
+            f'select country, iso_code, {column} as co2 from {TABLE_NAME} '
+            f'where year = ? and {column} is not null order by co2 desc',
+            (year,),
+        )
+    except FileNotFoundError as error:
+        logger.error(error)
+        raise HTTPException(status_code=500, detail="database not found on server")
+
+    cache.set('/co2_map', params, rows)
+    return rows
