@@ -146,3 +146,40 @@ if select_feature == "Bubble map":
         st.plotly_chart(fig, config={'scrollZoom': True, 'displayModeBar': True})
         logger.info(f'displayed bubble map for {map_source} co2 in {map_year}')
 
+
+if select_feature == "Emission sources":
+    st.subheader("Emission Sources")
+
+    country_names = [dct["country"] for dct in countries]
+    year_lst = list(range(years["min_year"], years["max_year"] + 1))
+    col1, col2 = st.columns(2)
+
+    with col1:
+        pie_country = st.selectbox("Choose a country", country_names, key="pie_country")
+    with col2:
+        pie_year = st.selectbox("Choose a year", year_lst, index=len(year_lst)-1, key="pie_year")
+
+    try:
+        records = fetch_records("/emission_sources", {"country": pie_country, "year": pie_year})
+    except requests.HTTPError as error:
+        if error.response is not None and error.response.status_code == 404:
+            st.info(f"no data is available for {pie_country} in {pie_year}")
+        else:
+            logger.warning(f"cannot retrieve emission sources: {error}")
+            st.error("cannot load emission source data, check that API is running")
+            st.stop()
+
+    except requests.RequestException as error:
+        logger.warning(f"cannot retrieve emission sources: {error}")
+        st.error("cannot load emission source data, check that API is running")
+        st.stop()
+
+    if not records:
+        st.info(f"no emission source data is available for {pie_country} in {pie_year}")
+    else:
+        df = pd.DataFrame(records)
+        fig = px.pie(df, names="source", values="co2", hole=0)
+        fig.update_traces(textinfo='percent+label', hovertemplate='%{label}: %{value:,.1f} Mt<extra></extra>')
+        st.plotly_chart(fig)
+        st.caption("Emissions are in million tonnes of CO2.")
+        logger.info(f'displayed emission sources pie chart for {pie_country} in {pie_year}')

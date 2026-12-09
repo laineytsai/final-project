@@ -127,3 +127,44 @@ def get_co2_map(year:int, source: str = 'total'):
 
     cache.set('/co2_map', params, rows)
     return rows
+
+
+# LAINEY PIE CHART ENDPOINT
+PIE_SOURCES = {
+    "coal_co2": "Coal",
+    "oil_co2": "Oil",
+    "gas_co2": "Gas",
+    "cement_co2": "Cement",
+    "flaring_co2": "Flaring",
+    "other_industry_co2": "Other industry"
+}
+
+@app.get("/emission_sources")
+def get_emission_sources(country: str, year: int):
+    """returns co2 from each emission source for a given country and year"""
+    params = {"country": country, "year": year}
+    cached = cache.get("/emission_sources", params)
+    if cached is not None:
+        return cached
+
+    columns = ", ".join(PIE_SOURCES)
+    try:
+        rows = query(f"select {columns} from {TABLE_NAME} where country = ? and year = ?", (country, year))
+    except FileNotFoundError as error:
+        logger.error(error)
+        raise HTTPException(status_code=500, detail="database not found on server")
+
+    if not rows:
+        logger.warning(f"no row for country={country}, year={year}")
+        raise HTTPException(status_code=404, detail=f"no data for {country} in {year}")
+
+    row = rows[0]
+    sources = [
+        {"source": label, "co2": row[column]}
+        for column, label in PIE_SOURCES.items()
+        if row[column] is not None and row[column] > 0
+    ]
+    cache.set("/emission_sources", params, sources)
+    logger.info(f"returned {len(sources)} emission sources for {country} in {year}")
+    return sources
+
