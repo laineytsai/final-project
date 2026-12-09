@@ -14,7 +14,6 @@ Streamlit (frontend) → FastAPI (backend) → SQLite (cleaned data), with a cac
 3. Emission Sources. Use picks country adn Year to see pie chart split of its emissions by source (Lainey Tsai)
 4. Top Emitters table where User oicks a year and N and receives an exportable tabl of top N emitters (Huy Nguyen)
 
-
 # Setup
 1. Clone the repo and `cd` into it
 2. Create and activate a virtual environment
